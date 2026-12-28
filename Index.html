@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Buzón del Clan</title>
+  <style>
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      padding: 20px;
+      font-family: Inter, system-ui, -apple-system, sans-serif;
+      background: #ffffff;
+      color: #0f172a;
+      display: flex;
+      justify-content: center;
+      align-items: flex-start;
+      min-height: 100vh;
+    }
+    .card {
+      width: 100%;
+      max-width: 540px;
+      background: #ffffff;
+      border: 1px solid #e2e8f0;
+      border-radius: 18px;
+      padding: 24px;
+      box-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+    }
+    h1 { margin: 0 0 6px; font-size: 24px; }
+    .sub { margin: 0 0 20px; color: #475569; font-size: 14px; }
+    label { display: block; font-size: 13px; font-weight: 600; margin: 14px 0 6px; }
+    input[type="text"], input[type="password"], textarea {
+      width: 100%;
+      padding: 12px 14px;
+      border: 1px solid #cbd5e1;
+      border-radius: 12px;
+      font-size: 15px;
+      background: #ffffff;
+      color: #0f172a;
+    }
+    textarea { min-height: 115px; resize: vertical; }
+    .anon-row { display: flex; gap: 10px; }
+    .anon-btn {
+      flex: 1;
+      padding: 11px;
+      border-radius: 12px;
+      border: 1px solid #cbd5e1;
+      background: #f8fafc;
+      color: #0f172a;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .anon-btn.active { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .submit-btn {
+      width: 100%;
+      margin-top: 18px;
+      padding: 14px;
+      border: none;
+      border-radius: 12px;
+      background: #16a34a;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .status { margin-top: 12px; padding: 10px 12px; border-radius: 10px; font-size: 14px; display: none; }
+    .status.ok { display: block; background: #dcfce7; color: #166534; }
+    .status.err { display: block; background: #fee2e2; color: #991b1b; }
+    .privacy-note { margin-top: 16px; padding-top: 14px; border-top: 1px solid #e2e8f0; font-size: 12px; color: #64748b; text-align: center; }
+    .admin-link { background: none; border: none; color: #94a3b8; font-size: 11px; cursor: pointer; text-decoration: underline; margin-left: 6px; }
+    .admin-panel { display: none; margin-top: 10px; padding: 12px; border: 1px solid #e2e8f0; border-radius: 12px; background: #f8fafc; text-align: left; }
+    .admin-panel.open { display: block; }
+    .admin-actions { display: flex; gap: 8px; margin-top: 10px; }
+    .admin-btn { padding: 8px 12px; border-radius: 8px; border: 1px solid #cbd5e1; background: #ffffff; color: #0f172a; font-size: 12px; font-weight: 600; cursor: pointer; }
+    .admin-btn.primary { background: #0f172a; color: #ffffff; border-color: #0f172a; }
+    .hp { display: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Buzón del Clan</h1>
+    <p class="sub">Envía un mensaje privado. Solo llega al administrador del clan.</p>
+
+    <form id="clanForm">
+      <label for="clanName">Nombre del clan</label>
+      <input id="clanName" type="text" placeholder="Ej. Clan Lobos" maxlength="60" required />
+
+      <label for="clanTiktok">TikTok del clan</label>
+      <input id="clanTiktok" type="text" placeholder="Ej. @clanlobos.tt" maxlength="80" required />
+
+      <label>¿Enviar como anónimo?</label>
+      <div class="anon-row">
+        <button type="button" class="anon-btn active" id="anonYes">Sí</button>
+        <button type="button" class="anon-btn" id="anonNo">No</button>
+      </div>
+
+      <label for="senderName">Tu nombre o apodo (opcional)</label>
+      <input id="senderName" type="text" placeholder="Solo se muestra si eliges No" maxlength="50" />
+
+      <input id="website" type="text" class="hp" tabindex="-1" autocomplete="off" />
+
+      <label for="message">Mensaje</label>
+      <textarea id="message" placeholder="Escribe tu mensaje aquí..." maxlength="1000" required></textarea>
+
+      <button type="submit" class="submit-btn" id="submitBtn">Enviar al buzón</button>
+      <div id="status" class="status"></div>
+    </form>
+
+    <div class="privacy-note">
+      Buzón privado: no se muestran mensajes en esta página.
+      <button type="button" class="admin-link" id="openAdminBtn">admin</button>
+
+      <div class="admin-panel" id="adminPanel">
+        <div id="adminLockView">
+          <label for="adminPass" style="margin-top:0;">Contraseña</label>
+          <input id="adminPass" type="password" placeholder="Clave de acceso" style="padding:8px 10px;border-radius:8px;font-size:13px;" />
+          <div class="admin-actions">
+            <button type="button" class="admin-btn primary" id="unlockAdminBtn">Entrar</button>
+            <button type="button" class="admin-btn" id="closeAdminBtn">Cerrar</button>
+          </div>
+          <div id="adminMsg" style="margin-top:6px;font-size:11px;color:#991b1b;"></div>
+        </div>
+
+        <div id="adminConfigView" style="display:none;">
+          <label for="adminPhone" style="margin-top:0;">Tu número privado</label>
+          <input id="adminPhone" type="text" placeholder="Ej. 584160119083" style="padding:8px 10px;border-radius:8px;font-size:13px;" />
+          <label for="newAdminPass">Cambiar contraseña (opcional)</label>
+          <input id="newAdminPass" type="password" placeholder="Nueva clave" style="padding:8px 10px;border-radius:8px;font-size:13px;" />
+          <div class="admin-actions">
+            <button type="button" class="admin-btn primary" id="saveAdminBtn">Guardar</button>
+            <button type="button" class="admin-btn" id="lockAdminBtn">Bloquear</button>
+          </div>
+          <div id="adminSavedMsg" style="margin-top:6px;font-size:11px;color:#166534;"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const ENDPOINT_URL = "https://TU-WORKER.workers.dev/api/mensaje";
+    const ADMIN_PASS_KEY = "clan_admin_pass_v1";
+    const ADMIN_PHONE_KEY = "clan_private_phone_v1";
+    const DEFAULT_PASS = "clan1234";
+
+    let isAnonymous = true;
+    const formLoadedAt = Date.now();
+    let lastSubmitAt = 0;
+    let adminFailedAttempts = 0;
+    let adminLockedUntil = 0;
+
+    const anonYes = document.getElementById("anonYes");
+    const anonNo = document.getElementById("anonNo");
+    const submitBtn = document.getElementById("submitBtn");
+    const statusBox = document.getElementById("status");
+    const openAdminBtn = document.getElementById("openAdminBtn");
+    const adminPanel = document.getElementById("adminPanel");
+    const adminLockView = document.getElementById("adminLockView");
+    const adminConfigView = document.getElementById("adminConfigView");
+    const adminPassInput = document.getElementById("adminPass");
+    const unlockAdminBtn = document.getElementById("unlockAdminBtn");
+    const closeAdminBtn = document.getElementById("closeAdminBtn");
+    const adminMsg = document.getElementById("adminMsg");
+    const adminPhoneInput = document.getElementById("adminPhone");
+    const newAdminPassInput = document.getElementById("newAdminPass");
+    const saveAdminBtn = document.getElementById("saveAdminBtn");
+    const lockAdminBtn = document.getElementById("lockAdminBtn");
+    const adminSavedMsg = document.getElementById("adminSavedMsg");
+
+    function getAdminPass() { return localStorage.getItem(ADMIN_PASS_KEY) || DEFAULT_PASS; }
+    function sanitizeText(v) { return String(v || "").replace(/<[^>]*>/g, "").replace(/[\u0000-\u001F\u007F]/g, "").trim(); }
+    function hasSuspiciousPayload(t) { return /(<\s*script|javascript:|on\w+\s*=|data:text\/html)/i.test(t); }
+    function showStatus(msg, isErr) { statusBox.textContent = msg; statusBox.className = "status " + (isErr ? "err" : "ok"); }
+
+    function setAnon(val) {
+      isAnonymous = val;
+      anonYes.classList.toggle("active", val);
+      anonNo.classList.toggle("active", !val);
+    }
+    anonYes.addEventListener("click", () => setAnon(true));
+    anonNo.addEventListener("click", () => setAnon(false));
+
+    openAdminBtn.addEventListener("click", () => { adminPanel.classList.toggle("open"); adminMsg.textContent = ""; adminSavedMsg.textContent = ""; });
+    closeAdminBtn.addEventListener("click", () => { adminPanel.classList.remove("open"); adminPassInput.value = ""; });
+
+    unlockAdminBtn.addEventListener("click", () => {
+      const now = Date.now();
+      if (now < adminLockedUntil) { adminMsg.textContent = "Bloqueado. Espera " + Math.ceil((adminLockedUntil - now) / 1000) + "s."; return; }
+      if (adminPassInput.value === getAdminPass()) {
+        adminFailedAttempts = 0; adminLockedUntil = 0;
+        adminLockView.style.display = "none"; adminConfigView.style.display = "block";
+        adminPhoneInput.value = localStorage.getItem(ADMIN_PHONE_KEY) || "";
+        adminPassInput.value = ""; adminMsg.textContent = "";
+      } else {
+        adminFailedAttempts += 1; adminPassInput.value = "";
+        if (adminFailedAttempts >= 5) { adminLockedUntil = now + 60000; adminFailedAttempts = 0; adminMsg.textContent = "Bloqueado 60s."; }
+        else { adminMsg.textContent = "Clave incorrecta (" + adminFailedAttempts + "/5)."; }
+      }
+    });
+
+    saveAdminBtn.addEventListener("click", () => {
+      localStorage.setItem(ADMIN_PHONE_KEY, adminPhoneInput.value.replace(/\D/g, ""));
+      const nextPass = newAdminPassInput.value.trim();
+      if (nextPass.length >= 4) { localStorage.setItem(ADMIN_PASS_KEY, nextPass); newAdminPassInput.value = ""; }
+      adminSavedMsg.textContent = "Guardado.";
+    });
+
+    lockAdminBtn.addEventListener("click", () => { adminConfigView.style.display = "none"; adminLockView.style.display = "block"; adminSavedMsg.textContent = ""; });
+
+    document.getElementById("clanForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (document.getElementById("website").value.trim()) return;
+      const now = Date.now();
+      if (now - formLoadedAt < 2500) return showStatus("Espera un momento antes de enviar.", true);
+      if (now - lastSubmitAt < 12000) return showStatus("Espera unos segundos entre mensajes.", true);
+
+      const clan = sanitizeText(document.getElementById("clanName").value).slice(0, 60);
+      const tiktok = sanitizeText(document.getElementById("clanTiktok").value).slice(0, 80);
+      const sender = sanitizeText(document.getElementById("senderName").value).slice(0, 50);
+      const message = sanitizeText(document.getElementById("message").value).slice(0, 1000);
+      if (!clan || !tiktok || !message) return showStatus("Completa nombre del clan, TikTok y mensaje.", true);
+      if (hasSuspiciousPayload(clan + " " + tiktok + " " + sender + " " + message)) return showStatus("Contenido bloqueado por seguridad.", true);
+
+      submitBtn.disabled = true;
+      showStatus("Enviando...", false);
+      try {
+        const controller = new AbortController();
+        const t = setTimeout(() => controller.abort(), 10000);
+        const res = await fetch(ENDPOINT_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          signal: controller.signal,
+          body: JSON.stringify({ clan, tiktok, alias: isAnonymous ? "Anónimo" : (sender || "Sin nombre"), message })
+        });
+        clearTimeout(t);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) throw new Error(data.error || "No se pudo enviar.");
+        lastSubmitAt = Date.now();
+        document.getElementById("message").value = "";
+        showStatus("Listo, mensaje enviado.", false);
+      } catch (err) {
+        showStatus(err.name === "AbortError" ? "Tiempo agotado." : (err.message || "Error al enviar."), true);
+      } finally {
+        submitBtn.disabled = false;
+      }
+    });
+  </script>
+</body>
+</html>
